@@ -41,9 +41,18 @@ jobs:
       - name: Crawl Google Scholar
         run: |
           cd ./google_scholar_crawler
-          python main.py
+          set -o pipefail
+          if ! python main.py 2>&1 | tee "$RUNNER_TEMP/scholar.log"; then
+            if grep -Eq 'unexpected page \(status=(403|429),' "$RUNNER_TEMP/scholar.log"; then
+              echo "::warning::Scholar denied the request. Preserving the last verified snapshot for browser sync."
+              echo "SCHOLAR_BLOCKED=true" >> "$GITHUB_ENV"
+            else
+              exit 1
+            fi
+          fi
 
       - name: Publish citation stats
+        if: env.SCHOLAR_BLOCKED != 'true'
         working-directory: google_scholar_crawler/previous_stats
         run: |
           cp ../results/*.json .
