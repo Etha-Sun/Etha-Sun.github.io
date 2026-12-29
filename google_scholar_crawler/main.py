@@ -1,8 +1,7 @@
 import html as html_lib
 import json
-import os
+from urllib.parse import unquote
 import re
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -11,9 +10,7 @@ from bs4 import BeautifulSoup
 
 RESULTS_DIR = Path('results')
 HISTORY_FILE = RESULTS_DIR / 'gs_history.json'
-PAPERS_FILE = Path('papers.json')
 PREVIOUS_DIR = Path('previous_stats')
-USER_AGENT_MAILTO = 'CitationBot/1.0 (mailto:sunyuechun@mail.ustc.edu.cn)'
 
 
 def load_json(path: Path):
@@ -29,10 +26,6 @@ def load_previous_data():
 
 def load_history():
     return load_json(HISTORY_FILE) or load_json(PREVIOUS_DIR / 'gs_history.json') or []
-
-
-def load_paper_config():
-    return load_json(PAPERS_FILE) or {'papers': []}
 
 
 def try_fetch_google_scholar(author_id: str):
@@ -69,15 +62,18 @@ def try_fetch_google_scholar(author_id: str):
     name_ele = soup.select_one('#gsc_prf_in')
     name = name_ele.get_text(strip=True) if name_ele else author_id
 
-    citedby = 0
+    citedby = None
     for row in soup.select('#gsc_rsb_st tbody tr'):
         cells = [c.get_text(strip=True) for c in row.find_all(['th', 'td'])]
         if cells and cells[0].lower().startswith('citations'):
             try:
-                citedby = int(cells[1])
+                citedby = int(cells[1].replace(',', ''))
             except (ValueError, IndexError):
                 pass
             break
+
+    if citedby is None or citedby <= 0 or name != 'Yuechun Sun':
+        raise RuntimeError('Scholar name or total missing or unexpected; keeping last snapshot')
 
     publications = {}
     for row in soup.select('#gsc_a_b .gsc_a_tr'):
@@ -89,7 +85,7 @@ def try_fetch_google_scholar(author_id: str):
         match = re.search(r'citation_for_view=([^&]+)', href)
         if not match:
             continue
-        pub_id = html_lib.unescape(match.group(1))
+        pub_id = unquote(html_lib.unescape(match.group(1)))
         title = html_lib.unescape(title_ele.get_text(' ', strip=True))
         cite_text = cite_ele.get_text(strip=True) if cite_ele else ''
         num_citations = int(cite_text) if cite_text.isdigit() else 0
@@ -99,6 +95,9 @@ def try_fetch_google_scholar(author_id: str):
             'bib': {'title': title},
         }
 
+    if not publications or any(not k.startswith(author_id + ':') for k in publications):
+        raise RuntimeError('Missing or incorrect Scholar publications')
+
     return {
         'name': name,
         'scholar_id': author_id,
@@ -106,83 +105,6 @@ def try_fetch_google_scholar(author_id: str):
         'publications': publications,
         'source': 'google_scholar',
         'updated': datetime.now(timezone.utc).isoformat(),
-    }
-
-
-def fetch_openalex_work_by_arxiv(arxiv_id: str):
-    headers = {'User-Agent': USER_AGENT_MAILTO}
-    doi_url = f'https://api.openalex.org/works/https://doi.org/10.48550/arXiv.{arxiv_id}'
-    response = requests.get(doi_url, headers=headers, timeout=30)
-    if response.status_code == 200:
-        return response.json()
-    response = requests.get(
-        'https://api.openalex.org/works',
-        params={'filter': f'ids.arxiv:{arxiv_id}'},
-        headers=headers,
-        timeout=30,
-    )
-    response.raise_for_status()
-    results = response.json().get('results', [])
-    return results[0] if results else None
-
-
-def build_openalex_fallback(author_id: str, paper_config: dict, previous: dict):
-    # Prefer the last successful Google Scholar snapshot when available.
-    # OpenAlex counts often lag Scholar and should only fill gaps.
-    prev_source = (previous or {}).get('source')
-    if previous and previous.get('publications') and prev_source in {
-        'google_scholar', 'google_scholar_cached'
-    }:
-        reused = dict(previous)
-        reused['updated'] = datetime.now(timezone.utc).isoformat()
-        reused['source'] = 'google_scholar_cached'
-        reused['note'] = (
-            'Google Scholar blocked automated access; '
-            'reusing the last successful Google Scholar snapshot.'
-        )
-        return reused
-
-    publications = {}
-    total = 0
-    for paper in paper_config.get('papers', []):
-        pub_id = paper.get('scholar_pub_id')
-        arxiv = paper.get('arxiv')
-        title = paper.get('title')
-        citations = 0
-        if arxiv:
-            try:
-                work = fetch_openalex_work_by_arxiv(arxiv)
-                time.sleep(0.2)
-                if work:
-                    citations = work.get('cited_by_count', 0) or 0
-                    title = work.get('display_name') or title
-            except Exception as exc:
-                print(f'OpenAlex fetch failed for {arxiv}: {exc}')
-                if previous:
-                    prev_pub = previous.get('publications', {}).get(pub_id or '', {})
-                    citations = prev_pub.get('num_citations', 0) or 0
-        elif previous and pub_id:
-            citations = (previous.get('publications', {}).get(pub_id, {}) or {}).get('num_citations', 0) or 0
-
-        if not pub_id:
-            # Keep a stable synthetic id for papers not yet on Scholar.
-            pub_id = f"{author_id}:OPENALEX:{paper.get('key')}"
-
-        publications[pub_id] = {
-            'author_pub_id': pub_id,
-            'num_citations': citations,
-            'bib': {'title': title},
-        }
-        total += citations
-
-    return {
-        'name': previous.get('name') if previous else 'Yuechun Sun',
-        'scholar_id': author_id,
-        'citedby': total,
-        'publications': publications,
-        'source': 'openalex_fallback',
-        'updated': datetime.now(timezone.utc).isoformat(),
-        'note': 'Google Scholar blocked automated access; using OpenAlex citation counts as fallback.',
     }
 
 
@@ -258,17 +180,9 @@ def write_outputs(author: dict):
 
 
 def main():
-    author_id = os.environ['GOOGLE_SCHOLAR_ID']
-    paper_config = load_paper_config()
+    author_id = 'FlE8Nb0AAAAJ'
     previous = load_previous_data() or {}
-
-    try:
-        author = try_fetch_google_scholar(author_id)
-        print('Fetched Google Scholar successfully.')
-    except Exception as exc:
-        print(f'Google Scholar fetch failed: {exc}')
-        print('Falling back to OpenAlex for tracked papers.')
-        author = build_openalex_fallback(author_id, paper_config, previous)
+    author = try_fetch_google_scholar(author_id)
 
     author = attach_deltas(author, previous)
     write_outputs(author)
