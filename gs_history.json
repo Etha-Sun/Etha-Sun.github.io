@@ -120,5 +120,43 @@
         "delta": null
       }
     }
+  },
+  {
+    "updated": "2026-12-29T05:32:26Z",
+    "source": "google_scholar",
+    "citedby": 33,
+    "citedby_delta": 7,
+    "publications": {
+      "FlE8Nb0AAAAJ:d1gkVwhDpl0C": {
+        "title": "ExVerus: Verus Proof Repair via Counterexample Reasoning",
+        "num_citations": 19,
+        "previous_citations": 15,
+        "delta": 4
+      },
+      "FlE8Nb0AAAAJ:9yKSN-GCB0IC": {
+        "title": "Vero: Can AI Agents Build Formally Verified Software Repositories?",
+        "num_citations": 10,
+        "previous_citations": 7,
+        "delta": 3
+      },
+      "FlE8Nb0AAAAJ:u5HHmVD_uO8C": {
+        "title": "Provenance Analysis of Archaeological Artifacts via Multimodal RAG Systems",
+        "num_citations": 4,
+        "previous_citations": 4,
+        "delta": 0
+      },
+      "FlE8Nb0AAAAJ:u-x6o8ySG0sC": {
+        "title": "Don't Recompute It All: Taming Model Update Overheads in Mobile AI Systems",
+        "num_citations": 0,
+        "previous_citations": 0,
+        "delta": 0
+      },
+      "FlE8Nb0AAAAJ:qjMakFHDy7sC": {
+        "title": "Curriculum proof repair with learned counterexamples",
+        "num_citations": 0,
+        "previous_citations": 0,
+        "delta": 0
+      }
+    }
   }
 ]
