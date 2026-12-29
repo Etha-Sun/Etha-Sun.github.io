@@ -88,7 +88,8 @@ def try_fetch_google_scholar(author_id: str):
         pub_id = unquote(html_lib.unescape(match.group(1)))
         title = html_lib.unescape(title_ele.get_text(' ', strip=True))
         cite_text = cite_ele.get_text(strip=True) if cite_ele else ''
-        num_citations = int(cite_text) if cite_text.isdigit() else 0
+        digits = cite_text.rstrip('*').strip().replace(',', '')
+        num_citations = int(digits or '0')
         publications[pub_id] = {
             'author_pub_id': pub_id,
             'num_citations': num_citations,
