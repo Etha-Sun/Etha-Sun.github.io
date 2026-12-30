@@ -24,6 +24,7 @@ I am Yuechun Sun, a senior undergraduate at the School of the Gifted Young, Univ
 
 
 # 🔥 News
+- *2026.12*: &nbsp;🎉🎉 Awarded the **Guo Moruo Scholarship**, USTC’s highest undergraduate honor, as one of 35 recipients in a cohort of nearly 2,000 students.
 - *2026.09*: &nbsp;🎉🎉 TopoVerus and Vero are accepted to NeurIPS 2026.
 - *2026.09*: &nbsp;🎉🎉 Started my internship at Sky Lab, UC Berkeley.
 - *2026.09*: &nbsp;🎉🎉 Finally Awarded the National Scholarship.
@@ -48,6 +49,7 @@ I am Yuechun Sun, a senior undergraduate at the School of the Gifted Young, Univ
 
 
 # 🎖 Honors and Awards
+- *2026.12* Guo Moruo Scholarship (sole Category B recipient)
 - *2026.09* National Scholarship
 - *2026.06* Tsung-Dao Lee Scholarship (top 1%)
 - *2026.01* SGY Class of 87 Innovation Scholarship (top 0.3%)
