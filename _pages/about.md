@@ -49,7 +49,7 @@ I am Yuechun Sun, a senior undergraduate at the School of the Gifted Young, Univ
 
 
 # 🎖 Honors and Awards
-- *2026.12* Guo Moruo Scholarship (sole Category B recipient)
+- *2026.12* Guo Moruo Scholarship (USTC’s highest undergraduate honor, sole Category B recipient)
 - *2026.09* National Scholarship
 - *2026.06* Tsung-Dao Lee Scholarship (top 1%)
 - *2026.01* SGY Class of 87 Innovation Scholarship (top 0.3%)
